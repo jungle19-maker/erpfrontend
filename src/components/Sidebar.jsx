@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, Package, ShoppingCart, FileText, CreditCard, PieChart, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, Package, ShoppingCart, FileText, CreditCard, PieChart, Settings, LogOut, X } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { logout, reset } from '../features/auth/authSlice';
 import { useNavigate } from 'react-router-dom';
@@ -17,31 +17,36 @@ const Sidebar = () => {
 
     const navSections = [
         {
-            title: 'Main',
+            title: 'Overview',
             items: [
                 { name: 'Dashboard', path: '/', icon: <LayoutDashboard size={18} /> },
             ]
         },
         {
+            title: 'Sales',
+            items: [
+                { name: 'Sales Invoices', path: '/sales', icon: <FileText size={18} /> },
+                { name: 'Quotations', path: '/quotations', icon: <FileText size={18} /> },
+                { name: 'Delivery Challans', path: '/delivery-challans', icon: <Package size={18} /> },
+            ]
+        },
+        {
+            title: 'Purchases',
+            items: [
+                { name: 'Purchase Invoices', path: '/purchases', icon: <ShoppingCart size={18} /> },
+                { name: 'Expenses', path: '/expenses', icon: <CreditCard size={18} /> },
+            ]
+        },
+        {
             title: 'Inventory',
             items: [
-                { name: 'Products', path: '/products', icon: <Package size={18} /> },
+                { name: 'Products', path: '/products', icon: <Package size={18} strokeWidth={2} /> },
+            ]
+        },
+        {
+            title: 'Contacts',
+            items: [
                 { name: 'Parties', path: '/parties', icon: <Users size={18} /> },
-            ]
-        },
-        {
-            title: 'Sales & Purchases',
-            items: [
-                { name: 'Sales', path: '/sales', icon: <ShoppingCart size={18} /> },
-                { name: 'Purchases', path: '/purchases', icon: <FileText size={18} /> },
-                { name: 'Quotations', path: '/quotations', icon: <FileText size={18} /> },
-                { name: 'Dallan', path: '/delivery-challans', icon: <Package size={18} /> },
-            ]
-        },
-        {
-            title: 'Finance',
-            items: [
-                { name: 'Expenses', path: '/expenses', icon: <CreditCard size={18} /> },
             ]
         },
         {
@@ -54,15 +59,26 @@ const Sidebar = () => {
     ];
 
     return (
-        <div className="bg-[#0F172A] w-[260px] min-h-screen flex flex-col transition-all duration-300 border-r border-slate-800 z-10 shrink-0">
+        <div className={`
+            fixed inset-y-0 left-0 z-30 w-[260px] bg-[#0F172A] flex flex-col transition-transform duration-300 ease-in-out border-r border-slate-800 shrink-0
+            lg:relative lg:translate-x-0
+            ${isOpen ? 'translate-x-0' : '-translate-x-full'}
+        `}>
             {/* Header */}
-            <div className="h-16 flex items-center px-6 border-b border-slate-800/50">
+            <div className="h-16 flex items-center justify-between px-6 border-b border-slate-800/50">
                 <div className="flex items-center gap-3">
                     <div className="bg-blue-600/20 p-2 rounded-lg">
                         <Package className="text-blue-500 h-5 w-5" />
                     </div>
                     <h1 className="text-lg font-bold text-white tracking-tight">GST APP</h1>
                 </div>
+                <button
+                    onClick={onClose}
+                    className="p-2 text-slate-400 hover:text-white lg:hidden"
+                    aria-label="Close Menu"
+                >
+                    <X size={20} />
+                </button>
             </div>
 
             {/* Navigation */}

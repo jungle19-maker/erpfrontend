@@ -6,6 +6,10 @@ import PurchaseForm from '../components/PurchaseForm';
 import PaymentModal from '../components/PaymentModal';
 import InvoicePrint from '../components/InvoicePrint';
 import Badge from '../components/Badge';
+import EmptyState from '../components/EmptyState';
+import TableSkeleton from '../components/TableSkeleton';
+import InvoiceActions from '../components/InvoiceActions';
+
 import { useReactToPrint } from 'react-to-print';
 
 const Purchases = () => {
@@ -200,70 +204,65 @@ const Purchases = () => {
 
             <div className="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
                 {isLoading ? (
-                    <div className="p-12 flex justify-center"><Loader2 className="animate-spin text-primary" size={32} /></div>
-                ) : (
+                    <div className="p-6">
+                        <TableSkeleton rows={5} columns={7} />
+                    </div>
+                ) : invoices && invoices.length > 0 ? (
                     <div className="overflow-x-auto">
                         <table className="min-w-full">
                             <thead>
                                 <tr>
-                                    <th className="table-th">Date</th>
+                                    <th className="table-th hidden md:table-cell">Date</th>
                                     <th className="table-th">Invoice #</th>
                                     <th className="table-th">Vendor</th>
-                                    <th className="table-th text-right">Amount</th>
-                                    <th className="table-th text-right">Paid</th>
-                                    <th className="table-th text-center">Status</th>
+                                    <th className="table-th text-right tabular-nums">Amount</th>
+                                    <th className="table-th text-right tabular-nums hidden sm:table-cell">Paid</th>
+                                    <th className="table-th text-center hidden md:table-cell">Status</th>
                                     <th className="table-th text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="bg-white">
-                                {invoices && invoices.length > 0 ? invoices.map((invoice) => (
+                                {invoices.map((invoice) => (
                                     <tr key={invoice._id} className="table-row">
-                                        <td className="table-td font-medium">
+                                        <td className="table-td font-medium hidden md:table-cell">
                                             {new Date(invoice.invoiceDate || invoice.createdAt).toLocaleDateString()}
                                         </td>
-                                        <td className="table-td font-semibold text-slate-800">{invoice.invoiceNumber}</td>
                                         <td className="table-td">
-                                            <div className="font-medium">{invoice.vendorId?.name || invoice.vendorName}</div>
-                                            <div className="text-xs text-slate-400">{invoice.vendorGstin || 'Unregistered'}</div>
+                                            <div className="font-semibold text-slate-800">{invoice.invoiceNumber}</div>
+                                            <div className="text-[10px] text-slate-400 md:hidden">{new Date(invoice.invoiceDate || invoice.createdAt).toLocaleDateString()}</div>
                                         </td>
-                                        <td className="table-td text-slate-900 font-bold text-right tabular-nums">₹{invoice.grandTotal.toFixed(2)}</td>
-                                        <td className="table-td text-right tabular-nums">₹{invoice.paidAmount?.toFixed(2) || '0.00'}</td>
-                                        <td className="table-td text-center">
+                                        <td className="table-td">
+                                            <div className="font-medium text-slate-700">{invoice.vendorId?.name || invoice.vendorName}</div>
+                                            <div className="text-[10px] text-slate-400 truncate max-w-[120px]">{invoice.vendorGstin || 'Unregistered'}</div>
+                                        </td>
+                                        <td className="table-td text-primary font-bold text-right tabular-nums">₹{invoice.grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                                        <td className="table-td text-right tabular-nums hidden sm:table-cell text-success font-medium">₹{invoice.paidAmount?.toLocaleString(undefined, { minimumFractionDigits: 2 }) || '0.00'}</td>
+                                        <td className="table-td text-center hidden md:table-cell">
                                             <Badge status={invoice.paymentStatus || invoice.status} />
                                         </td>
                                         <td className="table-td text-right">
-                                            <div className="flex justify-end items-center gap-3">
-                                                <button onClick={() => handleDownload(invoice)} className="text-slate-400 hover:text-primary transition-colors" title="View Details">
-                                                    <Eye size={18} />
-                                                </button>
-                                                <button onClick={() => handleEdit(invoice._id)} className="text-slate-400 hover:text-primary transition-colors" title="Edit Invoice">
-                                                    <Edit size={18} />
-                                                </button>
-                                                <button onClick={() => handlePaymentClick(invoice)} className="text-slate-400 hover:text-success transition-colors" title="Record Payment">
-                                                    <Wallet size={18} />
-                                                </button>
-                                                <button onClick={() => handleDownload(invoice)} className="text-slate-400 hover:text-info transition-colors" title="Download PDF">
-                                                    <Download size={18} />
-                                                </button>
-                                            </div>
+                                            <InvoiceActions
+                                                invoiceNumber={invoice.invoiceNumber}
+                                                onView={() => handleDownload(invoice)}
+                                                onEdit={() => handleEdit(invoice._id)}
+                                                onPayment={() => handlePaymentClick(invoice)}
+                                                onPrint={() => handleDownload(invoice)}
+                                                onDownload={() => handleDownload(invoice)}
+                                            />
                                         </td>
                                     </tr>
-                                )) : (
-                                    <tr>
-                                        <td colSpan="7" className="px-6 py-12 text-center text-slate-500">
-                                            <div className="flex flex-col items-center justify-center">
-                                                <div className="bg-slate-50 p-4 rounded-full mb-3">
-                                                    <Search size={24} className="text-slate-400" />
-                                                </div>
-                                                <p className="font-medium">No purchases found</p>
-                                                <p className="text-sm mt-1">Try adjusting filters or create a new invoice</p>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                )}
+                                ))}
                             </tbody>
                         </table>
                     </div>
+                ) : (
+                    <EmptyState
+                        title="No purchase invoices found"
+                        description="Adjust your filters or create a new purchase invoice to get started."
+                        icon={Search}
+                        actionLabel="New Purchase"
+                        onAction={() => setIsCreating(true)}
+                    />
                 )}
             </div>
 

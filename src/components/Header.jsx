@@ -1,14 +1,20 @@
-import { Bell, User } from 'lucide-react';
+import { Bell, User, Menu } from 'lucide-react';
 import { useSelector } from 'react-redux';
 
-const Header = () => {
+const Header = ({ onMenuClick }) => {
     const { user } = useSelector((state) => state.auth);
 
     return (
-        <header className="bg-white border-b border-border h-16 flex items-center justify-between px-6 sticky top-0 z-10 transition-all duration-300">
-            <div className="flex items-center">
-                <h2 className="text-xl font-semibold text-slate-800 tracking-tight">
-                    {/* Dynamic Title based on route/context could go here */}
+        <header className="bg-white border-b border-border h-16 flex items-center justify-between px-4 md:px-6 sticky top-0 z-10 transition-all duration-300">
+            <div className="flex items-center gap-4">
+                <button
+                    onClick={onMenuClick}
+                    className="p-2 text-slate-500 hover:bg-slate-100 rounded-lg lg:hidden"
+                    aria-label="Toggle Menu"
+                >
+                    <Menu size={20} />
+                </button>
+                <h2 className="text-lg md:text-xl font-semibold text-slate-800 tracking-tight">
                     Overview
                 </h2>
             </div>
