@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+
+  --color-primary: #2563EB;
+  --color-primary-hover: #1D4ED8;
+  --color-primary-soft: #EFF6FF;
+
+  --color-success: #16A34A;
+  --color-warning: #F97316;
+  --color-danger: #DC2626;
+  --color-info: #6366F1;
+
+  --color-background: #F8FAFC;
+  --color-card: #FFFFFF;
+  --color-table-header: #F1F5F9;
+  --color-border: #E2E8F0;
+
+  --color-text-main: #0F172A;
+  --color-text-muted: #64748B;
+
+  --radius-card: 12px;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-text-main);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-card rounded-[var(--radius-card)] border border-border p-6 shadow-sm;
+  }
+
+  .btn-primary {
+    @apply bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg transition-colors duration-200 font-medium;
+  }
+
+  /* Table Styles */
+  .table-th {
+    @apply bg-[#F1F5F9] text-[#475569] text-[13px] font-semibold uppercase tracking-wider px-6 py-3 text-left h-12 border-b border-gray-200 select-none;
+  }
+
+  .table-td {
+    @apply px-6 py-4 whitespace-nowrap text-sm text-slate-600 border-b border-gray-100;
+  }
+
+  .table-row {
+    @apply h-[56px] hover:bg-[#F8FAFC] transition-colors duration-150 border-b border-[#E2E8F0];
+  }
+}
