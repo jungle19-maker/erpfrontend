@@ -1,10 +1,19 @@
 import axios from 'axios';
 
+// Create standardized axios instance
 const instance = axios.create({
-    baseURL: 'http://localhost:5000/api/',
+    baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api/',
+    headers: {
+        'Content-Type': 'application/json',
+    },
 });
 
+/**
+ * Setup Interceptors
+ * This is called in main.jsx to inject the store for state-dependent logic
+ */
 export const setupInterceptors = (store) => {
+    // Request Interceptor: Attach Auth Token
     instance.interceptors.request.use(
         (config) => {
             const token = store.getState().auth.user?.token;
@@ -13,24 +22,31 @@ export const setupInterceptors = (store) => {
             }
             return config;
         },
-        (error) => {
-            return Promise.reject(error);
-        }
+        (error) => Promise.reject(error)
     );
 
+    // Response Interceptor: Global Error & Auth Handling
     instance.interceptors.response.use(
         (response) => {
+            // Return full response since all services extract .data themselves
             return response;
         },
         async (error) => {
-            if (error.response && error.response.status === 401) {
-                // Dispatch logout action
-                // We need to import logout from authSlice, but circular dependency issue might arise
-                // So checking if we can dispatch simply
+            const originalRequest = error.config;
+
+            // Handle Unauthorized (Session Expired)
+            if (error.response?.status === 401 && !originalRequest._retry) {
                 localStorage.removeItem('user');
-                window.location.href = '/login';
+                // Optional: Dispatch a global logout to clear Redux state
+                // store.dispatch({ type: 'auth/logout' }); 
+                window.location.href = '/login?expired=true';
             }
-            return Promise.reject(error);
+
+            // Extract standardized error message from backend (AppError format)
+            const message = error.response?.data?.message || 'A network error occurred';
+            const fields = error.response?.data?.fields || null;
+
+            return Promise.reject({ message, fields, status: error.response?.status });
         }
     );
 };

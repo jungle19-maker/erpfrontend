@@ -1,13 +1,24 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getProducts, createProduct, deleteProduct, getHSNs, reset } from '../features/products/productSlice';
-import { Loader2, Plus, Trash2 } from 'lucide-react';
+import { Loader2, Plus, Trash2, Search, Package } from 'lucide-react';
+
+import PageHeader from '../components/layout/PageHeader';
+import { TableContainer, Table, TableHead, TableRow, TableHeader, TableBody, TableCell, EmptyState } from '../components/ui/Table';
+import { TableSkeleton } from '../components/SkeletonLoaders';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import Modal from '../components/ui/Modal';
+import Badge from '../components/ui/Badge';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
 
 const Products = () => {
     const dispatch = useDispatch();
     const { products, hsns, isLoading, isError, message } = useSelector((state) => state.product);
 
     const [showModal, setShowModal] = useState(false);
+    const [deleteId, setDeleteId] = useState(null);
+    const [searchTerm, setSearchTerm] = useState('');
     const [formData, setFormData] = useState({
         name: '',
         type: 'finished_goods',
@@ -24,7 +35,7 @@ const Products = () => {
 
     useEffect(() => {
         if (isError) {
-            alert(message);
+            console.error(message);
         }
 
         dispatch(getProducts());
@@ -59,133 +70,235 @@ const Products = () => {
         });
     };
 
+    const handleDeleteClick = (id) => {
+        setDeleteId(id);
+    };
+
+    const confirmDelete = () => {
+        if (deleteId) {
+            dispatch(deleteProduct(deleteId));
+            setDeleteId(null);
+        }
+    };
+
+    const filteredProducts = products?.filter(product =>
+        product.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        product.hsnCode?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold text-slate-800">Products</h1>
-                <button
-                    onClick={() => setShowModal(true)}
-                    className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center hover:bg-blue-700 transition"
-                >
-                    <Plus size={20} className="mr-2" /> Add Product
-                </button>
+            <PageHeader
+                title="Products & Inventory"
+                subtitle="Manage your items, set pricing, and monitor stock levels."
+                action={
+                    <Button onClick={() => setShowModal(true)} leftIcon={<Plus size={18} />}>
+                        Add Product
+                    </Button>
+                }
+            />
+
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-2">
+                <div className="w-full sm:w-80">
+                    <Input
+                        placeholder="Search by name or HSN..."
+                        leftIcon={<Search size={18} />}
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
             </div>
 
-            {/* List */}
-            <div className="bg-white rounded-lg shadow-sm border border-slate-100 overflow-hidden">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                 {isLoading ? (
-                    <div className="p-8 flex justify-center"><Loader2 className="animate-spin" /></div>
+                    <div className="p-6">
+                        <TableSkeleton rows={5} columns={5} />
+                    </div>
+                ) : filteredProducts && filteredProducts.length > 0 ? (
+                    <TableContainer className="border-none shadow-none rounded-none">
+                        <Table>
+                            <TableHead>
+                                <TableRow>
+                                    <TableHeader>Name</TableHeader>
+                                    <TableHeader>HSN / Tax</TableHeader>
+                                    <TableHeader align="right">Price (In/Out)</TableHeader>
+                                    <TableHeader align="right">Stock</TableHeader>
+                                    <TableHeader align="right">Actions</TableHeader>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {filteredProducts.map((product) => (
+                                    <TableRow key={product._id}>
+                                        <TableCell>
+                                            <div className="font-semibold text-slate-800">{product.name}</div>
+                                            <div className="text-xs text-slate-500 capitalize mt-1">
+                                                {product.type.replace('_', ' ')}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex items-center gap-2">
+                                                <span className="font-mono text-sm text-slate-700">{product.hsnCode}</span>
+                                                <Badge variant="default" size="sm">{product.taxRate}%</Badge>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell align="right" className="tabular-nums font-medium text-slate-700">
+                                            <span className="text-slate-500 font-normal">₹{product.purchasePrice}</span>
+                                            <span className="mx-1 text-slate-300">/</span>
+                                            <span className="text-indigo-600">₹{product.salePrice}</span>
+                                        </TableCell>
+                                        <TableCell align="right">
+                                            <Badge
+                                                variant={product.currentStock <= product.minStockLevel ? 'danger' : 'success'}
+                                                className="tabular-nums"
+                                            >
+                                                {product.currentStock} {product.unit}
+                                            </Badge>
+                                        </TableCell>
+                                        <TableCell align="right">
+                                            <button
+                                                onClick={() => handleDeleteClick(product._id)}
+                                                className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors group relative"
+                                                title="Delete Product"
+                                            >
+                                                <Trash2 size={18} />
+                                            </button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </TableContainer>
                 ) : (
-                    <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50">
-                            <tr>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">HSN / Tax</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price (In/Out)</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
-                                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
-                            {products.length > 0 ? products.map((product) => (
-                                <tr key={product._id}>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                        {product.name}
-                                        <span className="block text-xs text-gray-500 capitalize">{product.type.replace('_', ' ')}</span>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        {product.hsnCode} <span className="text-xs">({product.taxRate}%)</span>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        ₹{product.purchasePrice} / ₹{product.salePrice}
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${product.currentStock <= product.minStockLevel ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
-                                            }`}>
-                                            {product.currentStock} {product.unit}
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                        <button onClick={() => dispatch(deleteProduct(product._id))} className="text-red-600 hover:text-red-900">
-                                            <Trash2 size={18} />
-                                        </button>
-                                    </td>
-                                </tr>
-                            )) : (
-                                <tr>
-                                    <td colSpan="5" className="px-6 py-4 text-center text-gray-500">No products found</td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                    <TableContainer className="border-none shadow-none rounded-none">
+                        <EmptyState
+                            title={searchTerm ? "No matching products" : "No products found"}
+                            description={searchTerm ? "Try adjusting your search query." : "Add your first product to start managing inventory and sales."}
+                            icon={Package}
+                            actionLabel={searchTerm ? "Clear Search" : "Add Product"}
+                            onAction={() => searchTerm ? setSearchTerm('') : setShowModal(true)}
+                        />
+                    </TableContainer>
                 )}
             </div>
 
-            {/* Modal */}
-            {showModal && (
-                <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center z-50">
-                    <div className="bg-white p-8 rounded-lg shadow-xl w-full max-w-2xl">
-                        <div className="flex justify-between items-center mb-6">
-                            <h3 className="text-xl font-semibold text-slate-800">Add New Product</h3>
-                            <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600">×</button>
+            <Modal
+                isOpen={showModal}
+                onClose={() => setShowModal(false)}
+                title="Add New Product"
+                description="Enter item details for inventory and invoicing."
+                maxWidth="max-w-2xl"
+            >
+                <form id="product-form" onSubmit={onSubmit} className="space-y-4 pt-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="md:col-span-2">
+                            <Input
+                                label="Product Name"
+                                name="name"
+                                value={name}
+                                onChange={onChange}
+                                required
+                                placeholder="e.g. Premium Widget"
+                            />
                         </div>
-                        <form onSubmit={onSubmit} className="space-y-4">
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="col-span-2">
-                                    <label className="block text-sm font-medium text-gray-700">Product Name</label>
-                                    <input type="text" name="name" value={name} onChange={onChange} required className="mt-1 block w-full input-field border border-gray-300 rounded p-2" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">Type</label>
-                                    <select name="type" value={type} onChange={onChange} className="mt-1 block w-full input-field border border-gray-300 rounded p-2">
-                                        <option value="finished_goods">Finished Goods</option>
-                                        <option value="raw_material">Raw Material</option>
-                                        <option value="semi_finished">Semi Finished</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">Unit</label>
-                                    <select name="unit" value={unit} onChange={onChange} className="mt-1 block w-full input-field border border-gray-300 rounded p-2">
-                                        <option value="PCS">PCS</option>
-                                        <option value="KG">KG</option>
-                                        <option value="MTR">MTR</option>
-                                        <option value="BOX">BOX</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">HSN Code</label>
-                                    <input type="text" name="hsnCode" value={hsnCode} onChange={onChange} className="mt-1 block w-full input-field border border-gray-300 rounded p-2" placeholder="Start typing..." />
-                                    {/* Optional: HSN Suggestions from hsns state */}
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">Tax Rate (%)</label>
-                                    <input type="number" name="taxRate" value={taxRate} onChange={onChange} required className="mt-1 block w-full input-field border border-gray-300 rounded p-2" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">Purchase Price</label>
-                                    <input type="number" name="purchasePrice" value={purchasePrice} onChange={onChange} className="mt-1 block w-full input-field border border-gray-300 rounded p-2" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">Sale Price</label>
-                                    <input type="number" name="salePrice" value={salePrice} onChange={onChange} className="mt-1 block w-full input-field border border-gray-300 rounded p-2" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">Opening Stock</label>
-                                    <input type="number" name="openingStock" value={openingStock} onChange={onChange} className="mt-1 block w-full input-field border border-gray-300 rounded p-2" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">Min Stock Level</label>
-                                    <input type="number" name="minStockLevel" value={minStockLevel} onChange={onChange} className="mt-1 block w-full input-field border border-gray-300 rounded p-2" />
-                                </div>
-                            </div>
 
-                            <button type="submit" className="w-full inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none mt-4">
-                                Save Product
-                            </button>
-                        </form>
+                        <div className="space-y-1">
+                            <label className="block text-sm font-medium text-slate-700">Type</label>
+                            <select
+                                name="type"
+                                value={type}
+                                onChange={onChange}
+                                className="block w-full rounded-lg border-0 py-2 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 pl-3"
+                            >
+                                <option value="finished_goods">Finished Goods</option>
+                                <option value="raw_material">Raw Material</option>
+                                <option value="semi_finished">Semi Finished</option>
+                            </select>
+                        </div>
+
+                        <div className="space-y-1">
+                            <label className="block text-sm font-medium text-slate-700">Unit</label>
+                            <select
+                                name="unit"
+                                value={unit}
+                                onChange={onChange}
+                                className="block w-full rounded-lg border-0 py-2 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 pl-3"
+                            >
+                                <option value="PCS">PCS</option>
+                                <option value="KG">KG</option>
+                                <option value="MTR">MTR</option>
+                                <option value="BOX">BOX</option>
+                            </select>
+                        </div>
+
+                        <Input
+                            label="HSN Code"
+                            name="hsnCode"
+                            value={hsnCode}
+                            onChange={onChange}
+                            placeholder="e.g. 8471"
+                        />
+
+                        <Input
+                            label="Tax Rate (%)"
+                            name="taxRate"
+                            type="number"
+                            value={taxRate}
+                            onChange={onChange}
+                            required
+                        />
+
+                        <Input
+                            label="Purchase Price (₹)"
+                            name="purchasePrice"
+                            type="number"
+                            value={purchasePrice}
+                            onChange={onChange}
+                        />
+
+                        <Input
+                            label="Sale Price (₹)"
+                            name="salePrice"
+                            type="number"
+                            value={salePrice}
+                            onChange={onChange}
+                        />
+
+                        <Input
+                            label="Opening Stock"
+                            name="openingStock"
+                            type="number"
+                            value={openingStock}
+                            onChange={onChange}
+                        />
+
+                        <Input
+                            label="Min Stock Level"
+                            name="minStockLevel"
+                            type="number"
+                            value={minStockLevel}
+                            onChange={onChange}
+                        />
                     </div>
-                </div>
-            )}
+
+                    <div className="pt-4 flex justify-end gap-3 mt-6 border-t border-slate-100 pt-5">
+                        <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>
+                            Cancel
+                        </Button>
+                        <Button type="submit" variant="primary">
+                            Save Product
+                        </Button>
+                    </div>
+                </form>
+            </Modal>
+
+            <ConfirmDialog
+                isOpen={!!deleteId}
+                onClose={() => setDeleteId(null)}
+                onConfirm={confirmDelete}
+                title="Delete Product"
+                description="Are you sure you want to delete this product? Transactions containing this product will retain its historical data, but it will be removed from your catalog. This action cannot be undone."
+                confirmText="Delete"
+            />
         </div>
     );
 };

@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import dashboardService from './dashboardService';
+import { handleAsyncState } from '../../utils/sliceUtils';
 
 const initialState = {
     stats: null,
@@ -9,20 +10,18 @@ const initialState = {
     message: '',
 };
 
-// Get dashboard stats
+const rejectHandler = (error, thunkAPI) => {
+    const message = error.response?.data?.message || error.message || error.toString();
+    return thunkAPI.rejectWithValue({ message, fields: error.response?.data?.fields });
+};
+
 export const getStats = createAsyncThunk(
     'dashboard/getAll',
     async (_, thunkAPI) => {
         try {
             return await dashboardService.getDashboardStats();
         } catch (error) {
-            const message =
-                (error.response &&
-                    error.response.data &&
-                    error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -34,20 +33,7 @@ export const dashboardSlice = createSlice({
         reset: (state) => initialState,
     },
     extraReducers: (builder) => {
-        builder
-            .addCase(getStats.pending, (state) => {
-                state.isLoading = true;
-            })
-            .addCase(getStats.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                state.stats = action.payload;
-            })
-            .addCase(getStats.rejected, (state, action) => {
-                state.isLoading = false;
-                state.isError = true;
-                state.message = action.payload;
-            });
+        handleAsyncState(builder, getStats, 'stats');
     },
 });
 

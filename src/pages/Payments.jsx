@@ -124,7 +124,7 @@ const Payments = () => {
                         <form onSubmit={onSubmit} className="space-y-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700">Date</label>
-                                <input type="date" name="date" value={date} onChange={onChange} required className="mt-1 block w-full input-field border border-gray-300 rounded p-2" />
+                                <input type="date" name="date" value={date} onChange={onChange} onClick={(e) => e.target.showPicker && e.target.showPicker()} required className="mt-1 block w-full input-field border border-gray-300 rounded p-2" />
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700">Payment Type</label>

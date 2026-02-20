@@ -1,14 +1,21 @@
 import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getDeliveryChallans, reset } from '../features/deliveryChallan/deliveryChallanSlice';
+import { useNavigate } from 'react-router-dom';
 import { useRef } from 'react';
 import { useReactToPrint } from 'react-to-print';
-import InvoicePrint from '../components/InvoicePrint';
-import { Pencil, Printer } from 'lucide-react';
+import InvoiceRenderer from '../components/InvoiceRenderer';
+import { Pencil, Printer, Plus, Loader2, Eye, FileText } from 'lucide-react';
+import DeliveryChallanForm from '../components/DeliveryChallanForm';
+import { getCompanyProfile } from '../features/company/companySlice';
+
+import toast from 'react-hot-toast';
 
 const DeliveryChallans = () => {
     const dispatch = useDispatch();
+    const navigate = useNavigate();
     const { deliveryChallans, isLoading, isError, message } = useSelector((state) => state.deliveryChallan);
+    const { company } = useSelector((state) => state.company);
 
     const [isCreating, setIsCreating] = useState(false);
     const [editId, setEditId] = useState(null);
@@ -28,10 +35,11 @@ const DeliveryChallans = () => {
 
     useEffect(() => {
         if (isError) {
-            alert(message);
+            toast.error(message || 'Failed to fetch delivery challans');
         }
 
         dispatch(getDeliveryChallans());
+        dispatch(getCompanyProfile());
 
         return () => {
             dispatch(reset());
@@ -83,10 +91,11 @@ const DeliveryChallans = () => {
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{challan.customerName}</td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-bold">₹{challan.grandTotal.toFixed(2)}</td>
                                     <td className="px-6 py-4 whitespace-nowrap">
-                                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${challan.status === 'delivered' ? 'bg-green-100 text-green-800' :
-                                            challan.status === 'returned' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'
+                                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${challan.status === 'closed' ? 'bg-green-100 text-green-800' :
+                                            challan.status === 'partially_invoiced' ? 'bg-orange-100 text-orange-800' :
+                                                challan.status === 'open' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'
                                             }`}>
-                                            {challan.status}
+                                            {challan.status === 'partially_invoiced' ? 'Partial' : challan.status}
                                         </span>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -107,6 +116,15 @@ const DeliveryChallans = () => {
                                         <button className="text-orange-600 hover:text-orange-900 mr-2">
                                             <Eye size={18} />
                                         </button>
+                                        {challan.status !== 'closed' && (
+                                            <button
+                                                onClick={() => navigate(`/sales?convert_dc=${challan._id}`)}
+                                                className="text-green-600 hover:text-green-900"
+                                                title="Convert to Invoice"
+                                            >
+                                                <FileText size={18} />
+                                            </button>
+                                        )}
                                     </td>
                                 </tr>
                             )) : (
@@ -121,7 +139,13 @@ const DeliveryChallans = () => {
 
             {/* Hidden Print Component */}
             <div style={{ display: 'none' }}>
-                <InvoicePrint ref={printRef} data={selectedPrintData} title="Delivery Challan" type="challan" />
+                <InvoiceRenderer
+                    ref={printRef}
+                    data={selectedPrintData}
+                    company={company}
+                    title="Delivery Challan"
+                    type="challan"
+                />
             </div>
         </div>
     );

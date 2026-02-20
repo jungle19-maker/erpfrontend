@@ -11,6 +11,10 @@ import paymentReducer from '../features/payments/paymentSlice';
 import quotationReducer from '../features/quotation/quotationSlice';
 import deliveryChallanReducer from '../features/deliveryChallan/deliveryChallanSlice';
 import companyReducer from '../features/company/companySlice';
+import ledgerReducer from '../features/ledger/ledgerSlice';
+import itcReducer from '../features/itc/itcSlice';
+import inventoryReducer from '../features/inventory/inventorySlice';
+import { errorMiddleware } from '../middleware/errorMiddleware';
 
 export const store = configureStore({
     reducer: {
@@ -25,5 +29,10 @@ export const store = configureStore({
         quotation: quotationReducer,
         deliveryChallan: deliveryChallanReducer,
         company: companyReducer,
+        ledger: ledgerReducer,
+        itc: itcReducer,
+        inventory: inventoryReducer,
     },
+    middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware().concat(errorMiddleware),
 });

@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import expenseService from './expenseService';
+import { handleAsyncState } from '../../utils/sliceUtils';
 
 const initialState = {
     expenses: [],
@@ -9,17 +10,18 @@ const initialState = {
     message: '',
 };
 
+const rejectHandler = (error, thunkAPI) => {
+    const message = error.response?.data?.message || error.message || error.toString();
+    return thunkAPI.rejectWithValue({ message, fields: error.response?.data?.fields });
+};
+
 export const getExpenses = createAsyncThunk(
     'expenses/getAll',
     async (_, thunkAPI) => {
         try {
             return await expenseService.getExpenses();
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -30,11 +32,7 @@ export const createExpense = createAsyncThunk(
         try {
             return await expenseService.createExpense(expenseData);
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -46,11 +44,7 @@ export const deleteExpense = createAsyncThunk(
             await expenseService.deleteExpense(id);
             return id;
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -67,32 +61,18 @@ export const expenseSlice = createSlice({
         },
     },
     extraReducers: (builder) => {
-        builder
-            .addCase(getExpenses.pending, (state) => {
-                state.isLoading = true;
-            })
-            .addCase(getExpenses.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                state.expenses = action.payload;
-            })
-            .addCase(getExpenses.rejected, (state, action) => {
-                state.isLoading = false;
-                state.isError = true;
-                state.message = action.payload;
-            })
-            .addCase(createExpense.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                state.expenses.push(action.payload);
-            })
-            .addCase(deleteExpense.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                state.expenses = state.expenses.filter(
-                    (expense) => expense._id !== action.payload
-                );
-            });
+        handleAsyncState(builder, getExpenses, 'expenses');
+        handleAsyncState(builder, createExpense, (state, action) => {
+            state.expenses.push(action.payload);
+        });
+
+        builder.addCase(deleteExpense.fulfilled, (state, action) => {
+            state.isLoading = false;
+            state.isSuccess = true;
+            state.expenses = state.expenses.filter(
+                (expense) => expense._id !== action.payload
+            );
+        });
     },
 });
 

@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate, Link } from 'react-router-dom';
 import { login, reset } from '../features/auth/authSlice';
-import { User, Lock, Loader2 } from 'lucide-react';
+import { User, Lock, LogIn } from 'lucide-react';
+import ButtonLoader from '../components/ButtonLoader';
 
 const Login = () => {
     const [formData, setFormData] = useState({
@@ -15,21 +16,17 @@ const Login = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
 
-    const { user, isLoading, isError, isSuccess, message } = useSelector(
+    const { user, isLoading, isSuccess } = useSelector(
         (state) => state.auth
     );
 
     useEffect(() => {
-        if (isError) {
-            alert(message); // Ideally use toast
-        }
-
         if (isSuccess || user) {
             navigate('/');
         }
 
         dispatch(reset());
-    }, [user, isError, isSuccess, message, navigate, dispatch]);
+    }, [user, isSuccess, navigate, dispatch]);
 
     const onChange = (e) => {
         setFormData((prevState) => ({
@@ -95,13 +92,15 @@ const Login = () => {
                         </div>
                     </div>
 
-                    <button
+                    <ButtonLoader
                         type="submit"
-                        className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-                        disabled={isLoading}
+                        isLoading={isLoading}
+                        loadingText="Signing In..."
+                        className="w-full"
                     >
-                        {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : 'Sign In'}
-                    </button>
+                        <LogIn size={18} />
+                        Sign In
+                    </ButtonLoader>
                 </form>
 
                 <div className="mt-6 text-center">

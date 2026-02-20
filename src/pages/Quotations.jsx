@@ -1,15 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { getQuotations, reset } from '../features/quotation/quotationSlice';
 import { useRef } from 'react';
 import { useReactToPrint } from 'react-to-print';
-import InvoicePrint from '../components/InvoicePrint';
-import { Pencil, Printer, Plus, Loader2, Eye } from 'lucide-react';
+import InvoiceRenderer from '../components/InvoiceRenderer';
+import { Pencil, Printer, Plus, Loader2, Eye, FileText } from 'lucide-react';
 import QuotationForm from '../components/QuotationForm';
+import { getCompanyProfile } from '../features/company/companySlice';
 
 const Quotations = () => {
     const dispatch = useDispatch();
+    const navigate = useNavigate();
     const { quotations, isLoading, isError, message } = useSelector((state) => state.quotation);
+    const { company } = useSelector((state) => state.company);
 
     const [isCreating, setIsCreating] = useState(false);
     const [editId, setEditId] = useState(null);
@@ -34,6 +38,7 @@ const Quotations = () => {
         }
 
         dispatch(getQuotations());
+        dispatch(getCompanyProfile());
 
         return () => {
             dispatch(reset());
@@ -109,6 +114,15 @@ const Quotations = () => {
                                         <button className="text-purple-600 hover:text-purple-900 mr-2">
                                             <Eye size={18} />
                                         </button>
+                                        {quotation.status !== 'converted' && (
+                                            <button
+                                                onClick={() => navigate(`/sales?convert=${quotation._id}`)}
+                                                className="text-green-600 hover:text-green-900"
+                                                title="Convert to Invoice"
+                                            >
+                                                <FileText size={18} />
+                                            </button>
+                                        )}
                                     </td>
                                 </tr>
                             )) : (
@@ -123,7 +137,13 @@ const Quotations = () => {
 
             {/* Hidden Print Component */}
             <div style={{ display: 'none' }}>
-                <InvoicePrint ref={printRef} data={selectedPrintData} title="Quotation" type="quotation" />
+                <InvoiceRenderer
+                    ref={printRef}
+                    data={selectedPrintData}
+                    company={company}
+                    title="Quotation"
+                    type="quotation"
+                />
             </div>
         </div>
     );

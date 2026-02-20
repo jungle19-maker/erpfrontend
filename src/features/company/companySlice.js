@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import companyService from './companyService';
+import { handleAsyncState } from '../../utils/sliceUtils';
 
 const initialState = {
     company: null,
@@ -9,18 +10,29 @@ const initialState = {
     message: '',
 };
 
-// Get company profile
+const rejectHandler = (error, thunkAPI) => {
+    const message = error.response?.data?.message || error.message || error.toString();
+    return thunkAPI.rejectWithValue({ message, fields: error.response?.data?.fields });
+};
+
 export const getCompanyProfile = createAsyncThunk(
     'company/getProfile',
     async (_, thunkAPI) => {
         try {
             return await companyService.getCompanyProfile();
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
+        }
+    }
+);
+
+export const updateCompanyProfile = createAsyncThunk(
+    'company/updateProfile',
+    async (companyData, thunkAPI) => {
+        try {
+            return await companyService.updateCompanyProfile(companyData);
+        } catch (error) {
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -37,20 +49,8 @@ export const companySlice = createSlice({
         },
     },
     extraReducers: (builder) => {
-        builder
-            .addCase(getCompanyProfile.pending, (state) => {
-                state.isLoading = true;
-            })
-            .addCase(getCompanyProfile.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                state.company = action.payload;
-            })
-            .addCase(getCompanyProfile.rejected, (state, action) => {
-                state.isLoading = false;
-                state.isError = true;
-                state.message = action.payload;
-            });
+        handleAsyncState(builder, getCompanyProfile, 'company');
+        handleAsyncState(builder, updateCompanyProfile, 'company');
     },
 });
 

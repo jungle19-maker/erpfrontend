@@ -1,16 +1,14 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import salesService from './salesService';
+import { handleAsyncState, baseInitialState, rejectHandler } from '../../utils/sliceUtils';
 
 const initialState = {
+    ...baseInitialState,
     invoices: [],
     invoice: null,
     page: 1,
     pages: 1,
     total: 0,
-    isError: false,
-    isSuccess: false,
-    isLoading: false,
-    message: '',
 };
 
 export const getInvoices = createAsyncThunk(
@@ -19,11 +17,7 @@ export const getInvoices = createAsyncThunk(
         try {
             return await salesService.getInvoices(params);
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -34,11 +28,7 @@ export const createInvoice = createAsyncThunk(
         try {
             return await salesService.createInvoice(invoiceData);
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -49,11 +39,18 @@ export const updateInvoice = createAsyncThunk(
         try {
             return await salesService.updateInvoice(id, invoiceData);
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
+        }
+    }
+);
+
+export const cancelInvoice = createAsyncThunk(
+    'sales/cancel',
+    async (id, thunkAPI) => {
+        try {
+            return await salesService.cancelInvoice(id);
+        } catch (error) {
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -64,11 +61,7 @@ export const getInvoiceById = createAsyncThunk(
         try {
             return await salesService.getInvoiceById(id);
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -82,55 +75,47 @@ export const salesSlice = createSlice({
             state.isSuccess = false;
             state.isLoading = false;
             state.message = '';
+            state.errorFields = null;
             state.invoice = null;
         },
     },
     extraReducers: (builder) => {
-        builder
-            .addCase(getInvoices.pending, (state) => {
-                state.isLoading = true;
-            })
-            .addCase(getInvoices.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                state.invoices = action.payload.invoices;
-                state.page = action.payload.page;
-                state.pages = action.payload.pages;
-                state.total = action.payload.total;
-            })
-            .addCase(getInvoices.rejected, (state, action) => {
-                state.isLoading = false;
-                state.isError = true;
-                state.message = action.payload;
-            })
-            .addCase(createInvoice.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                state.invoices.unshift(action.payload);
-            })
-            .addCase(createInvoice.rejected, (state, action) => {
-                state.isLoading = false;
-                state.isError = true;
-                state.message = action.payload;
-            })
-            .addCase(getInvoiceById.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
+        // Special mapping for getInvoices to handle pagination
+        handleAsyncState(builder, getInvoices, (state, action) => {
+            state.invoices = action.payload.invoices;
+            state.page = action.payload.page;
+            state.pages = action.payload.pages;
+            state.total = action.payload.total;
+        });
+
+        // Use standard handlers for simple boolean states
+        handleAsyncState(builder, getInvoiceById, 'invoice');
+
+        // Manual updates for collections on success
+        handleAsyncState(builder, createInvoice, (state, action) => {
+            state.invoices.unshift(action.payload);
+        });
+
+        handleAsyncState(builder, updateInvoice, (state, action) => {
+            const index = state.invoices.findIndex(inv => inv._id === action.payload._id);
+            if (index !== -1) {
+                state.invoices[index] = action.payload;
+            }
+            // Also update the detailed view if it matches
+            if (state.invoice && state.invoice._id === action.payload._id) {
                 state.invoice = action.payload;
-            })
-            .addCase(updateInvoice.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                const index = state.invoices.findIndex(inv => inv._id === action.payload._id);
-                if (index !== -1) {
-                    state.invoices[index] = action.payload;
-                }
-            })
-            .addCase(updateInvoice.rejected, (state, action) => {
-                state.isLoading = false;
-                state.isError = true;
-                state.message = action.payload;
-            });
+            }
+        });
+
+        handleAsyncState(builder, cancelInvoice, (state, action) => {
+            const index = state.invoices.findIndex(inv => inv._id === action.payload._id);
+            if (index !== -1) {
+                state.invoices[index] = action.payload;
+            }
+            if (state.invoice && state.invoice._id === action.payload._id) {
+                state.invoice = action.payload;
+            }
+        });
     },
 });
 

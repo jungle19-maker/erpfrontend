@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import productService from './productService';
+import { handleAsyncState } from '../../utils/sliceUtils';
 
 const initialState = {
     products: [],
@@ -13,17 +14,18 @@ const initialState = {
     message: '',
 };
 
+const rejectHandler = (error, thunkAPI) => {
+    const message = error.response?.data?.message || error.message || error.toString();
+    return thunkAPI.rejectWithValue({ message, fields: error.response?.data?.fields });
+};
+
 export const getProducts = createAsyncThunk(
     'products/getAll',
     async (params, thunkAPI) => {
         try {
             return await productService.getProducts(params);
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -34,11 +36,7 @@ export const createProduct = createAsyncThunk(
         try {
             return await productService.createProduct(productData);
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -51,11 +49,7 @@ export const deleteProduct = createAsyncThunk(
             await productService.deleteProduct(id, token);
             return id;
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -67,11 +61,7 @@ export const getHSNs = createAsyncThunk(
             const token = thunkAPI.getState().auth.user.token;
             return await productService.getHSNs(token);
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -103,23 +93,24 @@ export const productSlice = createSlice({
             .addCase(getProducts.rejected, (state, action) => {
                 state.isLoading = false;
                 state.isError = true;
-                state.message = action.payload;
-            })
-            .addCase(createProduct.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                state.products.push(action.payload);
-            })
-            .addCase(deleteProduct.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                state.products = state.products.filter(
-                    (product) => product._id !== action.payload
-                );
-            })
-            .addCase(getHSNs.fulfilled, (state, action) => {
-                state.hsns = action.payload;
+                state.message = action.payload.message;
             });
+
+        handleAsyncState(builder, createProduct, (state, action) => {
+            state.products.push(action.payload);
+        });
+
+        builder.addCase(deleteProduct.fulfilled, (state, action) => {
+            state.isLoading = false;
+            state.isSuccess = true;
+            state.products = state.products.filter(
+                (product) => product._id !== action.payload
+            );
+        });
+
+        builder.addCase(getHSNs.fulfilled, (state, action) => {
+            state.hsns = action.payload;
+        });
     },
 });
 

@@ -8,8 +8,15 @@ const getCompanyProfile = async () => {
     return response.data;
 };
 
+// Update company profile
+const updateCompanyProfile = async (companyData) => {
+    const response = await axios.put(API_URL + 'profile', companyData);
+    return response.data;
+};
+
 const companyService = {
     getCompanyProfile,
+    updateCompanyProfile,
 };
 
 export default companyService;

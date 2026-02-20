@@ -4,6 +4,7 @@ import { createDeliveryChallan, updateDeliveryChallan, getDeliveryChallan } from
 import { getParties } from '../features/parties/partySlice';
 import { getProducts } from '../features/products/productSlice';
 import { Loader2, Trash2, Plus } from 'lucide-react';
+import SearchableSelect from '../components/ui/SearchableSelect';
 
 const DeliveryChallanForm = ({ onCancel, onSuccess, id }) => {
     const dispatch = useDispatch();
@@ -163,16 +164,14 @@ const DeliveryChallanForm = ({ onCancel, onSuccess, id }) => {
             <form onSubmit={handleSubmit}>
                 <div className="grid grid-cols-3 gap-6 mb-6">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">Customer</label>
-                        <select
-                            className="mt-1 block w-full input-field border border-gray-300 rounded p-2"
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Customer</label>
+                        <SearchableSelect
+                            options={parties.map(p => ({ label: p.name, value: p._id }))}
                             value={formData.customerId}
-                            onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
-                            required
-                        >
-                            <option value="">Select Customer</option>
-                            {parties.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
-                        </select>
+                            onChange={(val) => setFormData({ ...formData, customerId: val })}
+                            placeholder="Select Customer..."
+                            className="w-full"
+                        />
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-gray-700">Challan Date</label>
@@ -181,6 +180,7 @@ const DeliveryChallanForm = ({ onCancel, onSuccess, id }) => {
                             className="mt-1 block w-full input-field border border-gray-300 rounded p-2"
                             value={formData.challanDate}
                             onChange={(e) => setFormData({ ...formData, challanDate: e.target.value })}
+                            onClick={(e) => e.target.showPicker && e.target.showPicker()}
                             required
                         />
                     </div>
@@ -214,15 +214,13 @@ const DeliveryChallanForm = ({ onCancel, onSuccess, id }) => {
                             {formData.items.map((item, index) => (
                                 <tr key={index}>
                                     <td className="px-3 py-2">
-                                        <select
-                                            className="w-full border-gray-300 rounded text-sm p-1 border"
+                                        <SearchableSelect
+                                            options={products.map(p => ({ label: p.name, value: p._id }))}
                                             value={item.productId}
-                                            onChange={(e) => handleItemChange(index, 'productId', e.target.value)}
-                                            required
-                                        >
-                                            <option value="">Select Product</option>
-                                            {products.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
-                                        </select>
+                                            onChange={(val) => handleItemChange(index, 'productId', val)}
+                                            placeholder="Select Product"
+                                            className="w-[180px] sm:w-[250px]"
+                                        />
                                     </td>
                                     <td className="px-3 py-2 text-right text-sm">
                                         <span className="text-gray-600 font-medium">{item.unit || '-'}</span>

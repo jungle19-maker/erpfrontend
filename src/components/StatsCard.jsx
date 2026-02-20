@@ -1,43 +1,38 @@
-
 import React from 'react';
 import { ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import Card, { CardContent } from './ui/Card';
 
-const StatsCard = ({ title, amount, icon, trend, context, color = 'primary' }) => {
-
-    // Map color prop to specific color classes if needed, defaulting to the requested design
-    // The user requested specific colors, so we will stick to those for consistency.
-    // Icon BG: #EFF6FF (bg-primary-soft)
-    // Trend Up: #16A34A (text-success)
-    // Trend Down: #DC2626 (text-danger)
-
+const StatsCard = ({ title, amount, icon, trend, context }) => {
     return (
-        <div className="bg-white border border-border rounded-xl p-6 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow duration-200">
-            <div className="flex justify-between items-start mb-4">
-                <div>
-                    <h3 className="text-[13px] font-semibold text-text-muted uppercase tracking-wider">{title}</h3>
-                    <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-[20px] font-semibold text-text-main tracking-tight">{amount}</span>
+        <Card className="hover:shadow-md transition-shadow duration-300">
+            <CardContent>
+                <div className="flex justify-between items-start mb-4">
+                    <div>
+                        <h3 className="text-sm font-medium text-slate-500 tracking-wide">{title}</h3>
+                        <div className="mt-2 flex items-baseline gap-2">
+                            <span className="text-2xl font-bold text-slate-900 tracking-tight">{amount}</span>
+                        </div>
                     </div>
-                </div>
-                {icon && (
-                    <div className={`p-3 rounded-lg bg-primary-soft text-primary`}>
-                        {icon}
-                    </div>
-                )}
-            </div>
-
-            {(trend || context) && (
-                <div className="flex items-center text-xs">
-                    {trend && (
-                        <div className={`flex items-center font-medium mr-2 ${trend.isPositive ? 'text-success' : 'text-danger'}`}>
-                            {trend.isPositive ? <ArrowUpRight size={14} className="mr-1" /> : <ArrowDownRight size={14} className="mr-1" />}
-                            <span>{Math.abs(trend.value)}%</span>
+                    {icon && (
+                        <div className="p-2.5 rounded-lg bg-indigo-50 text-indigo-600 shadow-sm border border-indigo-100">
+                            {icon}
                         </div>
                     )}
-                    {context && <span className="text-text-muted font-normal">{context}</span>}
                 </div>
-            )}
-        </div>
+
+                {(trend || context) && (
+                    <div className="flex items-center text-sm">
+                        {trend && (
+                            <div className={`flex items-center font-medium mr-2 ${trend.isPositive ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                {trend.isPositive ? <ArrowUpRight size={16} className="mr-0.5" /> : <ArrowDownRight size={16} className="mr-0.5" />}
+                                <span>{Math.abs(trend.value)}%</span>
+                            </div>
+                        )}
+                        {context && <span className="text-slate-500">{context}</span>}
+                    </div>
+                )}
+            </CardContent>
+        </Card>
     );
 };
 

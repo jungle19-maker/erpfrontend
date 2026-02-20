@@ -1,83 +1,61 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import deliveryChallanService from './deliveryChallanService';
+import { handleAsyncState } from '../../utils/sliceUtils';
 
 const initialState = {
     deliveryChallans: [],
-    deliveryChallan: {},
+    deliveryChallan: null,
     isError: false,
     isSuccess: false,
     isLoading: false,
     message: '',
 };
 
-// Create new delivery challan
+const rejectHandler = (error, thunkAPI) => {
+    const message = error.response?.data?.message || error.message || error.toString();
+    return thunkAPI.rejectWithValue({ message, fields: error.response?.data?.fields });
+};
+
 export const createDeliveryChallan = createAsyncThunk(
     'deliveryChallans/create',
     async (challanData, thunkAPI) => {
         try {
             return await deliveryChallanService.createDeliveryChallan(challanData);
         } catch (error) {
-            const message =
-                (error.response &&
-                    error.response.data &&
-                    error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
 
-// Get user delivery challans
 export const getDeliveryChallans = createAsyncThunk(
     'deliveryChallans/getAll',
     async (_, thunkAPI) => {
         try {
             return await deliveryChallanService.getDeliveryChallans();
         } catch (error) {
-            const message =
-                (error.response &&
-                    error.response.data &&
-                    error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
 
-// Get user delivery challan
 export const getDeliveryChallan = createAsyncThunk(
     'deliveryChallans/get',
     async (id, thunkAPI) => {
         try {
             return await deliveryChallanService.getDeliveryChallan(id);
         } catch (error) {
-            const message =
-                (error.response &&
-                    error.response.data &&
-                    error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
 
-// Update user delivery challan
 export const updateDeliveryChallan = createAsyncThunk(
     'deliveryChallans/update',
     async ({ id, challanData }, thunkAPI) => {
         try {
             return await deliveryChallanService.updateDeliveryChallan(id, challanData);
         } catch (error) {
-            const message =
-                (error.response &&
-                    error.response.data &&
-                    error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -90,20 +68,7 @@ export const deliveryChallanSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
-            .addCase(createDeliveryChallan.pending, (state) => {
-                state.isLoading = true;
-            })
-            .addCase(createDeliveryChallan.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                state.deliveryChallans.push(action.payload);
-            })
-            .addCase(createDeliveryChallan.rejected, (state, action) => {
-                state.isLoading = false;
-                state.isError = true;
-                state.message = action.payload;
-            })
-            .addCase(getDeliveryChallans.pending, () => {
+            .addCase(getDeliveryChallans.pending, (state) => {
                 state.isLoading = true;
             })
             .addCase(getDeliveryChallans.fulfilled, (state, action) => {
@@ -114,37 +79,20 @@ export const deliveryChallanSlice = createSlice({
             .addCase(getDeliveryChallans.rejected, (state, action) => {
                 state.isLoading = false;
                 state.isError = true;
-                state.message = action.payload;
-            })
-            .addCase(getDeliveryChallan.pending, (state) => {
-                state.isLoading = true;
-            })
-            .addCase(getDeliveryChallan.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                state.deliveryChallan = action.payload;
-            })
-            .addCase(getDeliveryChallan.rejected, (state, action) => {
-                state.isLoading = false;
-                state.isError = true;
-                state.message = action.payload;
-            })
-            .addCase(updateDeliveryChallan.pending, (state) => {
-                state.isLoading = true;
-            })
-            .addCase(updateDeliveryChallan.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                state.deliveryChallan = action.payload;
-                state.deliveryChallans = state.deliveryChallans.map((c) =>
-                    c._id === action.payload._id ? action.payload : c
-                );
-            })
-            .addCase(updateDeliveryChallan.rejected, (state, action) => {
-                state.isLoading = false;
-                state.isError = true;
-                state.message = action.payload;
+                state.message = action.payload.message;
             });
+
+        handleAsyncState(builder, getDeliveryChallan, 'deliveryChallan');
+        handleAsyncState(builder, createDeliveryChallan, (state, action) => {
+            state.deliveryChallans.push(action.payload);
+        });
+
+        handleAsyncState(builder, updateDeliveryChallan, (state, action) => {
+            state.deliveryChallan = action.payload;
+            state.deliveryChallans = state.deliveryChallans.map((c) =>
+                c._id === action.payload._id ? action.payload : c
+            );
+        });
     },
 });
 

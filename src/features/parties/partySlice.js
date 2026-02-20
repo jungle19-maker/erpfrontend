@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import partyService from './partyService';
+import { handleAsyncState } from '../../utils/sliceUtils';
 
 const initialState = {
     parties: [],
@@ -12,17 +13,18 @@ const initialState = {
     message: '',
 };
 
+const rejectHandler = (error, thunkAPI) => {
+    const message = error.response?.data?.message || error.message || error.toString();
+    return thunkAPI.rejectWithValue({ message, fields: error.response?.data?.fields });
+};
+
 export const getParties = createAsyncThunk(
     'parties/getAll',
-    async (params, thunkAPI) => { // params: { pageNumber, type }
+    async (params, thunkAPI) => {
         try {
             return await partyService.getParties(params);
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -33,11 +35,7 @@ export const createParty = createAsyncThunk(
         try {
             return await partyService.createParty(partyData);
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -50,11 +48,7 @@ export const deleteParty = createAsyncThunk(
             await partyService.deleteParty(id, token);
             return id;
         } catch (error) {
-            const message =
-                (error.response && error.response.data && error.response.data.message) ||
-                error.message ||
-                error.toString();
-            return thunkAPI.rejectWithValue(message);
+            return rejectHandler(error, thunkAPI);
         }
     }
 );
@@ -72,7 +66,6 @@ export const partySlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
-            // Get
             .addCase(getParties.pending, (state) => {
                 state.isLoading = true;
             })
@@ -87,31 +80,20 @@ export const partySlice = createSlice({
             .addCase(getParties.rejected, (state, action) => {
                 state.isLoading = false;
                 state.isError = true;
-                state.message = action.payload;
-            })
-            // Create
-            .addCase(createParty.pending, (state) => {
-                state.isLoading = true;
-            })
-            .addCase(createParty.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                // Optimization: append to list instead of refetch (or just refetch)
-                state.parties.push(action.payload);
-            })
-            .addCase(createParty.rejected, (state, action) => {
-                state.isLoading = false;
-                state.isError = true;
-                state.message = action.payload;
-            })
-            // Delete
-            .addCase(deleteParty.fulfilled, (state, action) => {
-                state.isLoading = false;
-                state.isSuccess = true;
-                state.parties = state.parties.filter(
-                    (party) => party._id !== action.payload
-                );
+                state.message = action.payload.message;
             });
+
+        handleAsyncState(builder, createParty, (state, action) => {
+            state.parties.push(action.payload);
+        });
+
+        builder.addCase(deleteParty.fulfilled, (state, action) => {
+            state.isLoading = false;
+            state.isSuccess = true;
+            state.parties = state.parties.filter(
+                (party) => party._id !== action.payload
+            );
+        });
     },
 });
 

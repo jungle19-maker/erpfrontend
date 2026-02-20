@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Eye, Edit2, MoreVertical, CreditCard, Printer, Download, X } from 'lucide-react';
+import ConfirmDialog from './ui/ConfirmDialog';
 
 const InvoiceActions = ({
     onView,
@@ -7,9 +8,13 @@ const InvoiceActions = ({
     onPayment,
     onPrint,
     onDownload,
-    invoiceNumber
+    onCancel,
+    onHistory,
+    invoiceNumber,
+    status = 'unpaid'
 }) => {
     const [isOpen, setIsOpen] = useState(false);
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const menuRef = useRef(null);
 
     // Close menu when clicking outside
@@ -48,16 +53,18 @@ const InvoiceActions = ({
                         View Details
                     </span>
                 </button>
-                <button
-                    onClick={onEdit}
-                    className="p-2 text-slate-500 hover:text-primary hover:bg-primary-soft rounded-lg transition-all duration-200 group relative"
-                    title="Edit"
-                >
-                    <Edit2 size={18} />
-                    <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50">
-                        Edit Invoice
-                    </span>
-                </button>
+                {['draft', 'unpaid', 'partial'].includes(status?.toLowerCase()) && (
+                    <button
+                        onClick={onEdit}
+                        className="p-2 text-slate-500 hover:text-primary hover:bg-primary-soft rounded-lg transition-all duration-200 group relative"
+                        title="Edit"
+                    >
+                        <Edit2 size={18} />
+                        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50">
+                            Edit Invoice
+                        </span>
+                    </button>
+                )}
             </div>
 
             {/* More Actions Dropdown */}
@@ -87,28 +94,39 @@ const InvoiceActions = ({
                                 <Eye size={16} className="mr-3 text-slate-400 group-hover:text-primary" />
                                 View Details
                             </button>
-                            <button
-                                onClick={() => handleAction(onEdit)}
-                                className="w-full flex items-center px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-primary transition-colors"
-                            >
-                                <Edit2 size={16} className="mr-3 text-slate-400 group-hover:text-primary" />
-                                Edit Invoice
-                            </button>
+                            {['draft', 'unpaid', 'partial'].includes(status?.toLowerCase()) && (
+                                <button
+                                    onClick={() => handleAction(onEdit)}
+                                    className="w-full flex items-center px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-primary transition-colors"
+                                >
+                                    <Edit2 size={16} className="mr-3 text-slate-400 group-hover:text-primary" />
+                                    Edit Invoice
+                                </button>
+                            )}
                         </div>
 
                         {/* Common Secondary Actions */}
+                        {['unpaid', 'partial'].includes(status?.toLowerCase()) && (
+                            <button
+                                onClick={() => handleAction(onPayment)}
+                                className="w-full flex items-center px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-emerald-600 transition-colors group"
+                            >
+                                <CreditCard size={16} className="mr-3 text-slate-400 group-hover:text-emerald-600" />
+                                Add Payment
+                            </button>
+                        )}
                         <button
-                            onClick={() => handleAction(onPayment)}
-                            className="w-full flex items-center px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-success transition-colors group"
+                            onClick={() => handleAction(onHistory)}
+                            className="w-full flex items-center px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-blue-600 transition-colors group"
                         >
-                            <CreditCard size={16} className="mr-3 text-slate-400 group-hover:text-success" />
-                            Add Payment
+                            <CreditCard size={16} className="mr-3 text-slate-400 group-hover:text-blue-600" />
+                            Payment History
                         </button>
                         <button
                             onClick={() => handleAction(onPrint)}
-                            className="w-full flex items-center px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-info transition-colors group"
+                            className="w-full flex items-center px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-secondary transition-colors group"
                         >
-                            <Printer size={16} className="mr-3 text-slate-400 group-hover:text-info" />
+                            <Printer size={16} className="mr-3 text-slate-400 group-hover:text-secondary" />
                             Print Invoice
                         </button>
                         <button
@@ -118,9 +136,34 @@ const InvoiceActions = ({
                             <Download size={16} className="mr-3 text-slate-400 group-hover:text-primary" />
                             Download PDF
                         </button>
+                        {!['paid', 'cancelled'].includes(status?.toLowerCase()) && (
+                            <button
+                                onClick={() => {
+                                    setIsConfirmOpen(true);
+                                    setIsOpen(false);
+                                }}
+                                className="w-full flex items-center px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors group border-t border-slate-50 mt-1"
+                            >
+                                <X size={16} className="mr-3 text-red-400" />
+                                Cancel Invoice
+                            </button>
+                        )}
                     </div>
                 )}
             </div>
+
+            <ConfirmDialog
+                isOpen={isConfirmOpen}
+                onClose={() => setIsConfirmOpen(false)}
+                onConfirm={() => {
+                    setIsConfirmOpen(false);
+                    onCancel();
+                }}
+                title={`Cancel ${invoiceNumber}`}
+                description="Are you sure you want to cancel this invoice? This will reverse any financial impacts, and this action cannot be normally undone."
+                confirmText="Yes, Cancel Invoice"
+                variant="danger"
+            />
         </div>
     );
 };

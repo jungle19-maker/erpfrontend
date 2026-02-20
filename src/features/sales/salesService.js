@@ -26,11 +26,17 @@ const updateInvoice = async (id, invoiceData) => {
     return response.data;
 };
 
+const cancelInvoice = async (id) => {
+    const response = await axios.post(API_URL + id + '/cancel');
+    return response.data;
+};
+
 const salesService = {
     getInvoices,
     createInvoice,
     getInvoiceById,
     updateInvoice,
+    cancelInvoice,
 };
 
 export default salesService;

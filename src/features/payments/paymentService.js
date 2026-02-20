@@ -12,9 +12,15 @@ const createPayment = async (paymentData) => {
     return response.data;
 };
 
+const getPaymentHistory = async (invoiceId) => {
+    const response = await axios.get(`${API_URL}history/${invoiceId}`);
+    return response.data;
+};
+
 const paymentService = {
     getPayments,
     createPayment,
+    getPaymentHistory,
 };
 
 export default paymentService;

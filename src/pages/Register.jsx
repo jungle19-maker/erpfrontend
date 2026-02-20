@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate, Link } from 'react-router-dom';
 import { register, reset } from '../features/auth/authSlice';
-import { User, Lock, Building, MapPin, Loader2 } from 'lucide-react';
+import { User, Lock, Building, MapPin, UserPlus } from 'lucide-react';
+import ButtonLoader from '../components/ButtonLoader';
 
 const Register = () => {
     const [formData, setFormData] = useState({
@@ -20,21 +21,17 @@ const Register = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
 
-    const { user, isLoading, isError, isSuccess, message } = useSelector(
+    const { user, isLoading, isSuccess } = useSelector(
         (state) => state.auth
     );
 
     useEffect(() => {
-        if (isError) {
-            alert(message);
-        }
-
         if (isSuccess || user) {
             navigate('/');
         }
 
         dispatch(reset());
-    }, [user, isError, isSuccess, message, navigate, dispatch]);
+    }, [user, isSuccess, navigate, dispatch]);
 
     const onChange = (e) => {
         setFormData((prevState) => ({
@@ -98,13 +95,16 @@ const Register = () => {
                         </div>
                     </div>
 
-                    <button
+                    <ButtonLoader
                         type="submit"
-                        className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none transition-colors mt-6"
-                        disabled={isLoading}
+                        isLoading={isLoading}
+                        loadingText="Setting up your account..."
+                        className="w-full mt-6"
+                        size="lg"
                     >
-                        {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : 'Register & Setup Company'}
-                    </button>
+                        <UserPlus size={20} />
+                        Register & Setup Company
+                    </ButtonLoader>
                 </form>
                 <div className="mt-6 text-center">
                     <p className="text-sm text-slate-600">
